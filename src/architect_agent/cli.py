@@ -4,6 +4,9 @@ Commands:
     architect plan "<goal>"        Plan an agent army (no execution)
     architect run  "<goal>"        Plan + execute the swarm in parallel
     architect demo                 Run a built-in mock plan offline (no API key)
+    architect show-plan <file>     Pretty-print a saved plan.json
+    architect serve                Start the web dashboard
+    architect bot                  Start the Telegram bot (long-polling)
 """
 
 from __future__ import annotations
@@ -22,7 +25,7 @@ from architect_agent.architect import Architect, ArchitectError
 from architect_agent.config import Settings, load_settings
 from architect_agent.dispatcher import Dispatcher
 from architect_agent.models import Plan, RunReport
-from architect_agent.telegram import TelegramNotifier
+from architect_agent.telegram import TelegramBot, TelegramNotifier
 
 app = typer.Typer(
     no_args_is_help=True,
@@ -185,6 +188,61 @@ def show_plan(
     data = json.loads(path.read_text())
     plan_obj = Plan.model_validate(data)
     _print_plan(plan_obj)
+
+
+@app.command()
+def serve(
+    host: Annotated[str, typer.Option("--host", help="Bind host")] = "127.0.0.1",
+    port: Annotated[int, typer.Option("--port", help="Bind port")] = 8000,
+    verbose: Annotated[bool, typer.Option("--verbose", "-v")] = False,
+) -> None:
+    """Start the web dashboard at http://host:port."""
+    _configure_logging(verbose)
+    try:
+        import uvicorn
+    except ImportError as e:  # pragma: no cover
+        console.print("[red]uvicorn is not installed. Run:[/red] pip install -e '.[web]'")
+        raise typer.Exit(code=2) from e
+
+    from architect_agent.web import create_app
+
+    settings = load_settings()
+    fastapi_app = create_app(settings)
+    console.print(f"[green]Architect dashboard:[/green] http://{host}:{port}")
+    if not settings.has_api_key:
+        console.print(
+            "[yellow]ANTHROPIC_API_KEY is not set; only the offline demo will work.[/yellow]"
+        )
+    uvicorn.run(fastapi_app, host=host, port=port, log_level="info" if verbose else "warning")
+
+
+@app.command()
+def bot(
+    verbose: Annotated[bool, typer.Option("--verbose", "-v")] = False,
+) -> None:
+    """Start the Telegram bot (long-polling). Requires TELEGRAM_BOT_TOKEN."""
+    _configure_logging(verbose)
+    settings = load_settings()
+    if not settings.telegram_bot_token:
+        console.print("[red]TELEGRAM_BOT_TOKEN is not set in .env[/red]")
+        raise typer.Exit(code=2)
+    if not settings.has_api_key:
+        console.print(
+            "[yellow]ANTHROPIC_API_KEY is not set; /demo will work but /plan and /run will fail.[/yellow]"
+        )
+
+    async def _go() -> None:
+        bot_ = TelegramBot(settings)
+        try:
+            await bot_.run_polling()
+        finally:
+            await bot_.aclose()
+
+    console.print("[green]Telegram bot polling started.[/green] Send /help to your bot.")
+    try:
+        asyncio.run(_go())
+    except KeyboardInterrupt:
+        console.print("\n[yellow]Bot stopped.[/yellow]")
 
 
 def main() -> None:  # entrypoint used by `architect` script

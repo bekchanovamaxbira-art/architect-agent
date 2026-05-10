@@ -1,6 +1,6 @@
 [project]
 name = "architect-agent"
-version = "0.1.0"
+version = "0.2.0"
 description = "Multi-agent architect that decomposes high-level goals into a coordinated swarm of Claude sub-agents."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -25,6 +25,8 @@ dependencies = [
     "python-dotenv>=1.0.0",
     "rich>=13.7.0",
     "httpx>=0.27.0",
+    "fastapi>=0.111.0",
+    "uvicorn[standard]>=0.30.0",
 ]
 
 [project.optional-dependencies]
@@ -45,6 +47,9 @@ build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/architect_agent"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src/architect_agent", "README.md", "LICENSE"]
 
 [tool.ruff]
 line-length = 100

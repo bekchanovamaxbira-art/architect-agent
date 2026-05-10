@@ -116,7 +116,37 @@ This will:
 4. Print a synthesis report
 5. Mirror per-agent status to Telegram if configured
 
-### 4. Programmatic use
+### 4. Web dashboard (browser)
+
+```bash
+architect serve
+# open http://127.0.0.1:8000
+```
+
+A single-page dashboard where you type a goal, see the agent plan rendered as a
+table, click **Run**, and watch each agent's status flip in real time (via SSE)
+as the swarm executes. The final synthesis is shown at the bottom. The page
+works offline (without an API key) via the **Offline demo** button.
+
+Use `--host 0.0.0.0 --port 8000` to expose it over your LAN.
+
+### 5. Telegram bot
+
+```bash
+# Set TELEGRAM_BOT_TOKEN in .env (no chat ID required for the bot)
+architect bot
+```
+
+In Telegram, send your bot:
+
+- `/help` — show commands
+- `/demo` — run the offline mock demo
+- `/plan <goal>` — generate a plan only
+- `/run <goal>` — plan + execute the swarm; per-agent status arrives as messages
+
+The bot uses long-polling, so it works behind NAT — no webhook setup required.
+
+### 6. Programmatic use
 
 ```python
 import asyncio

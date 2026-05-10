@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Architect Agent — multi-agent dashboard</title>
+    <link rel="stylesheet" href="/static/style.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <span class="logo">▲</span>
+        <span class="brand-name">Architect Agent</span>
+        <span class="brand-tag">multi-agent dashboard</span>
+      </div>
+      <div class="topbar-meta" id="health-indicator">
+        <span class="dot dot-warn" id="health-dot"></span>
+        <span id="health-text">checking…</span>
+      </div>
+    </header>
+
+    <main class="layout">
+      <section class="panel goal-panel">
+        <h2 class="panel-title">1. Maqsad</h2>
+        <p class="panel-help">
+          Bitta katta maqsad yozing. Architect uni 5–25 ta agentga ajratadi va parallel
+          bajaradi.
+        </p>
+        <textarea
+          id="goal"
+          rows="3"
+          placeholder="Masalan: 10 kunda Telegram bot qurib 50 ta foydalanuvchi topish."
+        ></textarea>
+        <div class="goal-actions">
+          <button id="btn-plan" class="btn">Faqat reja</button>
+          <button id="btn-run" class="btn btn-primary">Reja + bajar</button>
+          <button id="btn-demo" class="btn btn-ghost">Offline demo</button>
+        </div>
+      </section>
+
+      <section class="panel plan-panel" id="plan-panel" hidden>
+        <h2 class="panel-title">
+          2. Reja
+          <span class="muted" id="plan-meta"></span>
+        </h2>
+        <div id="plan-summary" class="plan-summary"></div>
+        <div class="plan-grid">
+          <div>
+            <h3 class="subtitle">Muvaffaqiyat mezonlari</h3>
+            <ul id="success-list" class="bullet-list"></ul>
+          </div>
+          <div>
+            <h3 class="subtitle">Xatarlar</h3>
+            <ul id="risk-list" class="bullet-list"></ul>
+          </div>
+        </div>
+        <h3 class="subtitle">Agentlar</h3>
+        <table class="agents-table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Rol</th>
+              <th>Holat</th>
+              <th>Maqsad</th>
+              <th>Bog'liq</th>
+            </tr>
+          </thead>
+          <tbody id="agents-body"></tbody>
+        </table>
+      </section>
+
+      <section class="panel report-panel" id="report-panel" hidden>
+        <h2 class="panel-title">
+          3. Hisobot
+          <span class="muted" id="report-meta"></span>
+        </h2>
+        <div id="final-summary" class="final-summary"></div>
+        <details>
+          <summary>Agent natijalari</summary>
+          <div id="results-output"></div>
+        </details>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <a href="https://github.com/bekchanovamaxbira-art/architect-agent">github.com/bekchanovamaxbira-art/architect-agent</a>
+      <span class="muted">Architect: <code id="model-architect">…</code> · Worker: <code id="model-worker">…</code></span>
+    </footer>
+
+    <script src="/static/app.js"></script>
+  </body>
+</html>

@@ -599,28 +599,66 @@ function ResultsTab({ progress }: { progress: Progress }) {
 
 // === Leaderboard Tab ===
 function LeaderboardTab({ progress }: { progress: Progress }) {
-  const totalScore = ALL_TOPIC_IDS.reduce(
-    (sum, id) => sum + getTopicScore(progress, id),
-    0,
-  );
+  // Calculate yakuniy test scores for each subject
+  const subjectResults = subjects.map((sub) => {
+    const yakuniyKey = `yakuniy_${sub.id}`;
+    const answers = (progress as Record<string, unknown>)[yakuniyKey] as Record<string, number> || {};
+    const answeredCount = Object.keys(answers).length;
+    const totalCount = sub.yakuniyTests.length;
+    const correctCount = sub.yakuniyTests.filter((q) => answers[q.id] === q.correctIndex).length;
+    const percentage = totalCount > 0 && answeredCount > 0 ? Math.round((correctCount / answeredCount) * 100) : 0;
+    return { sub, answeredCount, totalCount, correctCount, percentage };
+  });
+
+  const totalAnswered = subjectResults.reduce((s, r) => s + r.answeredCount, 0);
+  const totalQuestions = subjectResults.reduce((s, r) => s + r.totalCount, 0);
+  const totalCorrect = subjectResults.reduce((s, r) => s + r.correctCount, 0);
+  const overallPercentage = totalAnswered > 0 ? Math.round((totalCorrect / totalAnswered) * 100) : 0;
 
   return (
     <ScrollView style={styles.tabContent} contentContainerStyle={{ padding: spacing.lg }}>
       <Text style={styles.heroTitle}>{'\ud83c\udfc6'} Reyting</Text>
       <Muted style={{ marginBottom: spacing.lg }}>
-        Sizning bahoyingiz va o'rningiz
+        {progress.familiya} {progress.ism} — {progress.guruh}
       </Muted>
 
-      <Card style={{ alignItems: 'center' }}>
-        <Text style={{ fontSize: 48 }}>{'\ud83c\udfc6'}</Text>
-        <Text style={[styles.heroTitle, { marginTop: spacing.sm }]}>
-          {totalScore} ball
-        </Text>
-        <Muted>
-          {progress.ism} {progress.familiya}
-        </Muted>
-        <Muted>{progress.guruh} · {progress.yonalish}</Muted>
-      </Card>
+      {totalAnswered === 0 ? (
+        <Card style={{ alignItems: 'center', padding: spacing.xl }}>
+          <Text style={{ fontSize: 48 }}>{'\ud83d\udcdd'}</Text>
+          <Text style={[styles.topicTitle, { marginTop: spacing.md, textAlign: 'center' }]}>
+            Hali test ishlanmagan
+          </Text>
+          <Muted style={{ textAlign: 'center', marginTop: spacing.sm }}>
+            Yakuniy nazorat testlarini ishlang — natijalaringiz shu yerda ko'rinadi
+          </Muted>
+        </Card>
+      ) : (
+        <>
+          <Card style={{ alignItems: 'center' }}>
+            <Text style={{ fontSize: 48 }}>{overallPercentage >= 80 ? '\ud83c\udfc6' : overallPercentage >= 60 ? '\ud83e\udd48' : '\ud83e\udd49'}</Text>
+            <Text style={[styles.heroTitle, { marginTop: spacing.sm }]}>
+              {overallPercentage}%
+            </Text>
+            <Muted>{totalCorrect}/{totalAnswered} to'g'ri javob</Muted>
+            <Muted style={{ marginTop: 4 }}>Jami: {totalAnswered}/{totalQuestions} savol ishlangan</Muted>
+          </Card>
+
+          {subjectResults.filter((r) => r.answeredCount > 0).map((r) => (
+            <Card key={r.sub.id} style={{ borderLeftWidth: 3, borderLeftColor: r.sub.color }}>
+              <View style={styles.topicRow}>
+                <Text style={{ fontSize: 28 }}>{r.sub.emoji}</Text>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.topicTitle}>{r.sub.title}</Text>
+                  <Muted>
+                    {r.correctCount}/{r.answeredCount} to'g'ri · {r.percentage}%
+                  </Muted>
+                  <ProgressBar progress={r.percentage} color={r.sub.color} />
+                </View>
+              </View>
+            </Card>
+          ))}
+        </>
+      )}
     </ScrollView>
   );
 }

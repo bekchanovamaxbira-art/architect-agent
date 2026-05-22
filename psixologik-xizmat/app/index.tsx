@@ -18,6 +18,8 @@ import {
   bumpStreak,
 } from '../src/utils/progress';
 import type { Progress } from '../src/data/types';
+import { subjects, getSubject } from '../src/data/subjects';
+import YakuniyTestScreen from '../src/screens/YakuniyTestScreen';
 import TheoryScreen from '../src/screens/TheoryScreen';
 import FlashcardsScreen from '../src/screens/FlashcardsScreen';
 import TestsScreen from '../src/screens/TestsScreen';
@@ -68,6 +70,8 @@ export default function App() {
   const [activeTab, setActiveTab] = useState('home');
   const [selectedTopic, setSelectedTopic] = useState<string | null>(null);
   const [subTab, setSubTab] = useState('theory');
+  const [selectedYakuniy, setSelectedYakuniy] = useState<string | null>(null);
+  const [selectedSubjectForTopics, setSelectedSubjectForTopics] = useState<string | null>(null);
 
   useEffect(() => {
     (async () => {
@@ -122,6 +126,33 @@ export default function App() {
   // Profile form
   if (showProfile) {
     return <ProfileForm progress={progress} onSave={(p) => { updateProgress(p); setShowProfile(false); }} />;
+  }
+
+  // Yakuniy test view
+  if (selectedYakuniy) {
+    const sub = getSubject(selectedYakuniy);
+    const savedKey = `yakuniy_${selectedYakuniy}` as keyof Progress;
+    const savedAnswers = (progress as Record<string, unknown>)[`yakuniy_${selectedYakuniy}`] as Record<string, number> || {};
+    return (
+      <View style={styles.container}>
+        <View style={styles.topBar}>
+          <TouchableOpacity onPress={() => setSelectedYakuniy(null)}>
+            <Text style={styles.backBtn}>{'\u2190'} Orqaga</Text>
+          </TouchableOpacity>
+          <Text style={styles.topBarTitle} numberOfLines={1}>
+            {'\ud83c\udf93'} {sub.title}
+          </Text>
+        </View>
+        <YakuniyTestScreen
+          subjectTitle={sub.title}
+          questions={sub.yakuniyTests}
+          savedAnswers={savedAnswers}
+          onSaveAnswers={(answers) => {
+            updateProgress({ ...progress, [`yakuniy_${selectedYakuniy}`]: answers } as Progress);
+          }}
+        />
+      </View>
+    );
   }
 
   // Topic detail view
@@ -203,9 +234,9 @@ export default function App() {
         <HomeTab progress={progress} onOpenTopic={openTopic} />
       )}
       {activeTab === 'subjects' && (
-        <SubjectsTab progress={progress} onOpenTopic={openTopic} />
+        <SubjectsTab progress={progress} onOpenTopic={openTopic} onOpenYakuniy={(id) => setSelectedYakuniy(id)} />
       )}
-      {activeTab === 'final' && <FinalTab progress={progress} />}
+      {activeTab === 'final' && <FinalTab progress={progress} onOpenYakuniy={(id) => setSelectedYakuniy(id)} />}
       {activeTab === 'results' && <ResultsTab progress={progress} />}
       {activeTab === 'leaderboard' && <LeaderboardTab progress={progress} />}
 
@@ -437,48 +468,97 @@ function HomeTab({
 function SubjectsTab({
   progress,
   onOpenTopic,
+  onOpenYakuniy,
 }: {
   progress: Progress;
   onOpenTopic: (id: string) => void;
+  onOpenYakuniy: (id: string) => void;
 }) {
   return (
     <ScrollView style={styles.tabContent} contentContainerStyle={{ padding: spacing.lg }}>
       <Text style={styles.heroTitle}>{'\ud83d\udcda'} Fanlar</Text>
-      <Muted style={{ marginBottom: spacing.lg }}>{subjectTitle}</Muted>
+      <Muted style={{ marginBottom: spacing.lg }}>Barcha fanlar ro'yxati</Muted>
 
-      {topics.map((t) => (
-        <TouchableOpacity key={t.id} onPress={() => onOpenTopic(t.id)}>
-          <Card style={{ borderLeftWidth: 3, borderLeftColor: t.color }}>
-            <Text style={{ fontSize: 24 }}>{t.emoji}</Text>
-            <Text style={[styles.topicTitle, { marginTop: 4 }]}>
-              {t.short}: {t.title}
-            </Text>
-            <Muted>{t.subtitle}</Muted>
-            <View style={styles.topicMeta}>
-              <Badge label={`${t.theory.length} nazariya`} color={t.color} />
-              <Badge label={`${t.tests.length} test`} color={colors.blue} />
-              <Badge label={`${t.cases.length} case`} color={colors.orange} />
-            </View>
-          </Card>
-        </TouchableOpacity>
+      {subjects.map((sub) => (
+        <Card key={sub.id} style={{ borderLeftWidth: 3, borderLeftColor: sub.color }}>
+          <Text style={{ fontSize: 24 }}>{sub.emoji}</Text>
+          <Text style={[styles.topicTitle, { marginTop: 4 }]}>
+            {sub.title}
+          </Text>
+          {sub.hasMavzular && (
+            <Muted>{topics.length} mavzu · nazariya, test, case study, Feynman, AI Tutor</Muted>
+          )}
+          {!sub.hasMavzular && (
+            <Muted>{sub.yakuniyTests.length} ta yakuniy nazorat testi</Muted>
+          )}
+          <View style={[styles.topicMeta, { marginTop: spacing.sm }]}>
+            {sub.hasMavzular && (
+              <>
+                {topics.map((t) => (
+                  <Button
+                    key={t.id}
+                    title={`${t.emoji} ${t.short}`}
+                    small
+                    variant="secondary"
+                    onPress={() => onOpenTopic(t.id)}
+                  />
+                ))}
+              </>
+            )}
+            <Button
+              title={'\ud83c\udf93 Yakuniy nazorat'}
+              small
+              variant="primary"
+              onPress={() => onOpenYakuniy(sub.id)}
+              disabled={!sub.hasMavzular && sub.yakuniyTests.length === 0}
+            />
+          </View>
+        </Card>
       ))}
     </ScrollView>
   );
 }
 
 // === Final Tab ===
-function FinalTab({ progress }: { progress: Progress }) {
+function FinalTab({ progress, onOpenYakuniy }: { progress: Progress; onOpenYakuniy: (id: string) => void }) {
   return (
     <ScrollView style={styles.tabContent} contentContainerStyle={{ padding: spacing.lg }}>
-      <Text style={styles.heroTitle}>{'\ud83c\udf93'} Yakuniy imtihon</Text>
+      <Text style={styles.heroTitle}>{'\ud83c\udf93'} Yakuniy nazorat</Text>
       <Muted style={{ marginBottom: spacing.lg }}>
-        Barcha mavzulardan yig'ma test. Tez kunda...
+        Har bir fan bo'yicha yakuniy nazorat testlari
       </Muted>
-      <Card>
-        <Text style={{ color: colors.textDim, fontSize: font.md, textAlign: 'center' }}>
-          Yakuniy imtihon tez kunda qo'shiladi
-        </Text>
-      </Card>
+
+      {subjects.map((sub) => {
+        const yakuniyKey = `yakuniy_${sub.id}`;
+        const answers = (progress as Record<string, unknown>)[yakuniyKey] as Record<string, number> || {};
+        const answeredCount = Object.keys(answers).length;
+        const totalCount = sub.yakuniyTests.length;
+        const correctCount = sub.yakuniyTests.filter((q) => answers[q.id] === q.correctIndex).length;
+
+        return (
+          <TouchableOpacity key={sub.id} onPress={() => onOpenYakuniy(sub.id)}>
+            <Card style={{ borderLeftWidth: 3, borderLeftColor: sub.color }}>
+              <View style={styles.topicRow}>
+                <Text style={{ fontSize: 28 }}>{sub.emoji}</Text>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.topicTitle}>{sub.title}</Text>
+                  {totalCount > 0 ? (
+                    <>
+                      <Muted>
+                        {answeredCount}/{totalCount} bajarildi · {correctCount} to'g'ri
+                        {answeredCount === totalCount ? ` · ${Math.round((correctCount / totalCount) * 100)}%` : ''}
+                      </Muted>
+                      <ProgressBar progress={(answeredCount / totalCount) * 100} color={sub.color} />
+                    </>
+                  ) : (
+                    <Muted>Tez kunda...</Muted>
+                  )}
+                </View>
+              </View>
+            </Card>
+          </TouchableOpacity>
+        );
+      })}
     </ScrollView>
   );
 }
